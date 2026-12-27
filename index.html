@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Livestock Disease Helper — Maweshi Bimari Rehnuma</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --green:#166534;--green2:#15803d;--green-light:#dcfce7;
+    --amber:#b45309;--amber-light:#fef3c7;--red:#b91c1c;--red-light:#fee2e2;
+    --ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--bg:#fafaf9;--card:#fff;--radius:14px;
+  }
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Nastaliq Urdu",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .urdu{font-family:"Noto Nastaliq Urdu","Urdu Typesetting",serif;direction:rtl;text-align:right;line-height:2.05}
+  header{background:linear-gradient(135deg,#14532d,#166534 55%,#15803d);color:#fff;padding:28px 18px 24px;text-align:center}
+  header .logo{font-size:2.4rem;line-height:1}
+  header h1{font-size:1.85rem;margin:6px 0 2px}
+  header .tag{opacity:.93;font-size:.98rem}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 14px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{font-size:1.12rem;color:var(--green);margin-bottom:4px}
+  .card .sub{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+  .disclaimer{background:var(--red-light);border:1.5px solid #fca5a5;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:.95rem}
+  .disclaimer strong{color:var(--red)}
+  .animals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .animal{border:2px solid var(--line);border-radius:12px;padding:16px 8px;text-align:center;cursor:pointer;background:#fff;font-size:1rem}
+  .animal .icon{font-size:2rem;display:block}
+  .animal .en{font-weight:700}
+  .animal .ur{font-size:.95rem;color:var(--muted)}
+  .animal.selected{border-color:var(--green2);background:#f0fdf4;box-shadow:0 0 0 2px var(--green-light)}
+  .symptoms{display:grid;grid-template-columns:1fr;gap:9px}
+  @media(min-width:600px){.symptoms{grid-template-columns:1fr 1fr}}
+  @media(min-width:900px){.symptoms{grid-template-columns:1fr 1fr 1fr}}
+  .symptom{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer;background:#fff}
+  .symptom:hover{border-color:#86efac}
+  .symptom.checked{border-color:var(--green2);background:#f0fdf4}
+  .symptom input{width:20px;height:20px;margin-top:2px;accent-color:var(--green2);flex:none;cursor:pointer}
+  .symptom .en{font-weight:650;font-size:.95rem}
+  .symptom .ur{font-size:.92rem;color:var(--muted)}
+  .btn{display:inline-block;border:none;cursor:pointer;font-size:1rem;font-weight:700;padding:13px 22px;border-radius:11px;text-decoration:none;text-align:center}
+  .btn:hover{opacity:.88}
+  .btn-green{background:var(--green2);color:#fff;width:100%}
+  .btn-outline{background:#fff;color:var(--green);border:1.5px solid var(--green2)}
+  .actions{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:600px){.actions{grid-template-columns:2fr 1fr}}
+  .count{font-size:.9rem;color:var(--muted);margin-bottom:12px}
+  .count strong{color:var(--green)}
+  .emergency{display:none;background:var(--red);color:#fff;border-radius:12px;padding:15px 17px;margin-bottom:16px;font-size:1rem}
+  .emergency.show{display:block}
+  .result{border:1px solid var(--line);border-left:6px solid var(--green2);border-radius:12px;padding:16px;margin-bottom:13px;background:#fff}
+  .result.urgent-high{border-left-color:var(--red)}
+  .result.urgent-medium{border-left-color:#d97706}
+  .result-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:flex-start}
+  .result h3{font-size:1.12rem}
+  .result .ur-name{color:var(--muted);font-size:.98rem}
+  .score{font-weight:800;font-size:1.05rem;color:var(--green);white-space:nowrap}
+  .bar{height:9px;background:#e7e5e4;border-radius:999px;overflow:hidden;margin:9px 0 12px}
+  .bar span{display:block;height:100%;background:var(--green2);border-radius:999px}
+  .urgent-high .bar span{background:var(--red)} .urgent-medium .bar span{background:#d97706}
+  .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.79rem;font-weight:800}
+  .badge-high{background:var(--red-light);color:var(--red)}
+  .badge-medium{background:var(--amber-light);color:var(--amber)}
+  .badge-low{background:var(--green-light);color:var(--green)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 12px}
+  .chip{background:var(--green-light);color:#14532d;padding:3px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
+  .chip.missing{background:#f5f5f4;color:var(--muted);border:1px dashed #d6d3d1}
+  .lbl{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:12px}
+  .result ul{margin:5px 0 4px 20px}
+  .result li{margin-bottom:4px;font-size:.95rem}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px}
+  .note{font-size:.88rem;color:var(--muted);background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:11px 13px;margin-top:14px}
+  footer{text-align:center;color:var(--muted);font-size:.86rem;padding:10px 14px 30px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" aria-hidden="true">🐄</div>
+  <h1>Livestock Disease Helper</h1>
+  <p class="tag">Maweshi Bimari Rehnuma — symptoms select karen, mumkinah bimari aur pehli madad samjhen</p>
+  <p class="urdu" lang="ur" style="text-align:center">مویشی بیماری رہنما — علامات منتخب کریں، ممکنہ بیماری اور ابتدائی مدد سمجھیں</p>
+</header>
+
+<div class="wrap">
+
+  <div class="disclaimer" role="alert">
+    <strong>⚠ Zaroori note / Disclaimer:</strong>
+    Yeh tool sirf <strong>rehnumai</strong> ke liye hai — yeh veterinary doctor (janwaron ke doctor) ka badal <strong>nahi</strong> hai.
+    Bimari ki pakki pehchan aur ilaaj sirf qualified vet hi kar sakta hai. Halat kharab ho to foran vet ko bulayen.
+    <span class="urdu" lang="ur" style="display:block">یہ رہنمائی ڈاکٹر کا متبادل نہیں ہے۔ حالت خراب ہو تو فوراً ویٹرنری ڈاکٹر کو بلائیں۔</span>
+  </div>
+
+  <!-- Step 1: animal -->
+  <section class="card" aria-labelledby="animalTitle">
+    <h2 id="animalTitle">Step 1 — Janwar select karen / Select animal</h2>
+    <p class="sub">Kaunsa janwar bimar hai? <span class="urdu" lang="ur">کون سا جانور بیمار ہے؟</span></p>
+    <div class="animals" id="animals" role="radiogroup" aria-label="Animal">
+      <button type="button" class="animal selected" data-animal="cow" role="radio" aria-checked="true">
+        <span class="icon">🐄</span><span class="en">Cow</span><br><span class="ur" lang="ur">گائے</span>
+      </button>
+      <button type="button" class="animal" data-animal="buffalo" role="radio" aria-checked="false">
+        <span class="icon">🐃</span><span class="en">Buffalo</span><br><span class="ur" lang="ur">بھینس</span>
+      </button>
+      <button type="button" class="animal" data-animal="goat" role="radio" aria-checked="false">
+        <span class="icon">🐐</span><span class="en">Goat</span><br><span class="ur" lang="ur">بکری</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Step 2: symptoms -->
+  <section class="card" aria-labelledby="symptomTitle">
+    <h2 id="symptomTitle">Step 2 — Alamaat select karen / Select symptoms</h2>
+    <p class="sub">Jo alamaat janwar mein nazar aa rahi hain, un sab par tick karen. Zyada sahi alamaat = zyada behtar rehnumai.
+      <span class="urdu" lang="ur">جو علامات نظر آ رہی ہیں ان سب پر نشان لگائیں۔</span></p>
+    <p class="count" id="symptomCount">0 symptoms selected</p>
+    <div class="symptoms" id="symptomList"></div>
+    <div class="actions" style="margin-top:16px">
+      <button type="button" class="btn btn-green" id="analyzeBtn">🔍 Mumkinah bimari dekhen — Check likely conditions</button>
+      <button type="button" class="btn btn-outline" id="clearBtn">Clear / Saaf karen</button>
+    </div>
+  </section>
+
+  <div class="emergency" id="emergency" role="alert"></div>
+
+  <!-- Results -->
+  <section class="card" aria-labelledby="resultTitle" id="resultCard" style="display:none">
+    <h2 id="resultTitle">Step 3 — Mumkinah bimariyan / Likely conditions</h2>
+    <p class="sub" id="resultSub"></p>
+    <div id="results"></div>
+    <div class="note">
+      <strong>Yaad rakhen:</strong> Yeh ranking sirf alamaat ke milne par mabni hai — kai bimariyon ki alamaat milti-julti hoti hain.
+      Koi bhi dawaai vet ke mashware ke baghair na dein, aur dawaai ki miqdaar (dose) hamesha vet se poochhen.
+      <span class="urdu" lang="ur" style="display:block">کوئی دوائی ڈاکٹر کے مشورے کے بغیر نہ دیں۔</span>
+    </div>
+  </section>
+
+  <!-- General care -->
+  <section class="card" aria-labelledby="careTitle">
+    <h2 id="careTitle">🩺 Har bimar janwar ke liye aam ehtiyaat / General care</h2>
+    <p class="sub">Bimari jo bhi ho, yeh bunyadi baatein madad karti hain:</p>
+    <ul style="margin-left:20px">
+      <li>Bimar janwar ko baqi janwaron se <strong>alag</strong> rakhen taake bimari na phailay. <span lang="ur">بیمار جانور کو الگ رکھیں۔</span></li>
+      <li>Saaf paani har waqt dastiyab rakhen; khana zabardasti na khilayen.</li>
+      <li>Saaye-daar, hawa-daar aur saaf jagah par rakhen; geeli/gandi jagah se bachayen.</li>
+      <li>Bukhar, khana, doodh aur alamaat roz note karen — vet ko yeh maloomat bohat kaam aati hain.</li>
+      <li>Teekay (vaccination) waqt par lagwayen — FMD aur gal ghotu (HS) jaise rog teekon se kafi hadd tak ruk sakte hain.</li>
+      <li>Saans rukna, gir jana, khoon aana ya achanak halat bigarna ho to <strong>waqt zaya kiye baghair vet ko bulayen</strong>.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  Livestock Disease Helper — a guidance demo for cattle, buffalo and goat keepers in Pakistan.<br>
+  Not a substitute for a qualified veterinary doctor.
+  <span class="urdu" lang="ur" style="display:block">یہ رہنمائی ویٹرنری ڈاکٹر کا متبادل نہیں ہے۔</span>
+</footer>
+
+<script>
+"use strict";
+/* ---------------- Symptoms (Urdu + English) ---------------- */
+var SYMPTOMS = [
+  {id:"fever",            en:"Fever / high temperature",        ur:"بخار / جسم گرم"},
+  {id:"notEating",        en:"Not eating / loss of appetite",   ur:"کھانا نہیں کھا رہا"},
+  {id:"drooling",         en:"Drooling (saliva from mouth)",    ur:"منہ سے رال بہنا"},
+  {id:"mouthSores",       en:"Mouth sores / blisters",          ur:"منہ میں چھالے / زخم"},
+  {id:"footSores",        en:"Foot sores / limping",            ur:"پاؤں میں زخم / لنگڑانا"},
+  {id:"bloating",         en:"Bloating (swollen left belly)",   ur:"پیٹ پھولنا / اپھارہ"},
+  {id:"diarrhea",         en:"Diarrhea / loose dung",           ur:"دست / پتلا گوبر"},
+  {id:"cough",            en:"Cough",                           ur:"کھانسی"},
+  {id:"milkDrop",         en:"Sudden milk drop",                ur:"دودھ اچانک کم"},
+  {id:"nasalDischarge",   en:"Nasal discharge",                 ur:"ناک سے پانی / ریشہ"},
+  {id:"breathingTrouble", en:"Difficulty breathing",            ur:"سانس لینے میں مشکل"},
+  {id:"neckSwelling",     en:"Swelling of throat / neck / jaw", ur:"گلے / گردن کی سوجن"},
+  {id:"udderSwelling",    en:"Udder hot, hard or swollen",      ur:"تھن گرم، سخت یا سوجا ہوا"},
+  {id:"weakness",         en:"Weakness / not standing",         ur:"کمزوری / کھڑا نہ ہونا"},
+  {id:"shivering",        en:"Shivering / trembling",           ur:"کانپنا / تھرتھرانا"},
+  {id:"bloodUrine",       en:"Red / dark urine",                ur:"پیشاب سرخ یا گہرا"},
+  {id:"ticks",            en:"Ticks on body",                   ur:"جسم پر چچڑ"},
+  {id:"weightLoss",       en:"Weight loss / thin body",         ur:"وزن کم / دبلا ہونا"}
+];
+var SYMPTOM_BY_ID = {};
+SYMPTOMS.forEach(function(s){ SYMPTOM_BY_ID[s.id] = s; });
+
+/* ---------------- Knowledge base ----------------
+   Rule-based scoring: each condition lists symptoms with weights.
+   Key/hallmark symptoms carry higher weight. Score = matched weight
+   as a percentage of the condition's total weight.
+   Guidance is general first-aid only — no medicine names with doses. */
+var CONDITIONS = [
+  {
+    id:"fmd", en:"Foot & Mouth Disease (FMD)", ur:"منہ کھر کی بیماری",
+    animals:["cow","buffalo","goat"], urgency:"high",
+    urgencyText:"High — bohat phailne wali bimari, foran alag karen aur vet ko batayen",
+    symptoms:{mouthSores:3, footSores:3, drooling:3, fever:2, notEating:2, milkDrop:2, weakness:1},
+    guidance:[
+      "Bimar janwar ko foran baqi janwaron se alag karen — yeh bimari bohat tezi se phailti hai.",
+      "Naram khana dein (bhigoya hua chara/daliya) kyunke munh ke zakham se sakht chara khana mushkil hota hai.",
+      "Munh aur paon ke zakham saaf paani se narmi se dhoyen; janwar ko saaf, sookhi jagah par rakhen.",
+      "Doodh aur bartan alag rakhen; apne haath aur jootay doosre janwaron ke paas jaane se pehle dhoyen.",
+      "Vet ko foran ittila dein — ilaqay mein phailao rokna aur teekay ka plan vet hi batayega."
+    ],
+    guidanceUr:"بیمار جانور کو فوراً الگ کریں، نرم چارہ دیں، زخم صاف پانی سے دھوئیں اور ڈاکٹر کو اطلاع دیں۔"
+  },
+  {
+    id:"hs", en:"Haemorrhagic Septicaemia (HS / Gal Ghotu)", ur:"گل گھوٹو",
+    animals:["cow","buffalo"], urgency:"high",
+    urgencyText:"Very high — jaan-lewa ho sakti hai, foran vet ko bulayen",
+    symptoms:{fever:3, neckSwelling:3, breathingTrouble:3, drooling:2, notEating:2, nasalDischarge:1, weakness:1},
+    guidance:[
+      "Yeh emergency hai — waqt zaya kiye baghair vet ko bulayen, yeh bimari chand ghanton mein jaan le sakti hai.",
+      "Janwar ko pur-sukoon rakhen, zyada chalain phiraain nahi; saans ki takleef mein zabardasti khana/paani na dein.",
+      "Baqi janwaron par bhi nazar rakhen — bukhar ya gala soojay to foran vet ko batayen.",
+      "Barsaat ke mausam se pehle teeka lagwana is bimari se bachao ka sab se behtar tareeqa hai — vet se schedule poochhen."
+    ],
+    guidanceUr:"یہ ہنگامی حالت ہے، فوراً ڈاکٹر کو بلائیں۔ جانور کو پرسکون رکھیں اور زبردستی کھانا نہ دیں۔"
+  },
+  {
+    id:"bloat", en:"Bloat (Aphara)", ur:"اپھارہ / پیٹ پھولنا",
+    animals:["cow","buffalo","goat"], urgency:"high",
+    urgencyText:"High — saans ruk sakta hai, foran tawajjo dein",
+    symptoms:{bloating:4, breathingTrouble:2, notEating:2, weakness:1, drooling:1},
+    guidance:[
+      "Janwar ko aahista aahista chalayen taake gas nikalne mein madad mile; bethne na dein.",
+      "Hara chara (barsem/lucerne) foran band kar dein; aage se hara chara khaali pait zyada miqdaar mein na dein.",
+      "Agar pet bohat phool gaya hai, janwar saans nahi le pa raha ya gir raha hai — yeh emergency hai, foran vet ko bulayen. Khud se koi tez cheez pet mein na ghusain.",
+      "Halki halat mein bhi vet se mashwara kar lein, khaas taur par agar aphara baar baar ho raha ho."
+    ],
+    guidanceUr:"جانور کو آہستہ چلائیں، ہرا چارہ بند کریں۔ سانس رکے تو فوراً ڈاکٹر کو بلائیں۔"
+  },
+  {
+    id:"mastitis", en:"Mastitis (Udder Infection)", ur:"تھن کی سوجن / ساڑو",
+    animals:["cow","buffalo","goat"], urgency:"medium",
+    urgencyText:"Medium — jaldi ilaaj se thaan bach sakta hai, vet ko dikhayen",
+    symptoms:{udderSwelling:4, milkDrop:3, fever:2, notEating:1},
+    guidance:[
+      "Mutasira thaan ka doodh alag nikaalen aur phenk dein — woh doodh istemal na karen, bachay ko bhi na pilayen.",
+      "Doodh nikaalne se pehle haath aur thaan saaf paani se dho kar sookha kar lein; safai hi sab se bari hifazat hai.",
+      "Thaan par halki garam sek (garam paani mein bhigoya kapra) din mein chand martaba kar sakte hain.",
+      "Vet ko jald dikhayen — der karne se thaan hamesha ke liye kharab ho sakta hai. Dawaai vet ke mashware se hi dein."
+    ],
+    guidanceUr:"متاثرہ تھن کا دودھ الگ نکال کر پھینکیں، صفائی کا خاص خیال رکھیں اور جلد ڈاکٹر کو دکھائیں۔"
+  },
+  {
+    id:"pneumonia", en:"Pneumonia / Chest Infection", ur:"نمونیا / سینے کا انفیکشن",
+    animals:["cow","buffalo","goat"], urgency:"medium",
+    urgencyText:"Medium-high — saans ki takleef barhay to emergency samjhen",
+    symptoms:{cough:3, fever:3, breathingTrouble:3, nasalDischarge:2, notEating:2, weakness:1},
+    guidance:[
+      "Janwar ko hawa-daar lekin thandi hawa aur baarish se mehfooz, sookhi jagah par rakhen.",
+      "Saaf paani paas rakhen; khana naram aur asaan hazam wala dein.",
+      "Bukhar aur saans ki raftaar note karen aur vet ko batayen.",
+      "Saans tez ho, munh khol kar saans le ya khana bilkul chor de to foran vet ko bulayen."
+    ],
+    guidanceUr:"جانور کو خشک اور ہوا دار جگہ رکھیں، صاف پانی دیں اور سانس کی تکلیف بڑھے تو فوراً ڈاکٹر کو بلائیں۔"
+  },
+  {
+    id:"diarrhea", en:"Diarrhea / Scours (gut infection or feed upset)", ur:"دست / پیچش",
+    animals:["cow","buffalo","goat"], urgency:"medium",
+    urgencyText:"Medium — paani ki kami (dehydration) sab se bara khatra hai",
+    symptoms:{diarrhea:4, weakness:2, notEating:2, fever:1, weightLoss:1, milkDrop:1},
+    guidance:[
+      "Saaf paani har waqt dein — dast mein jism ka paani kam hona sab se bara khatra hai, khaas taur par bachon (calf/kid) mein.",
+      "Achanak chara/khurak badalna band karen; halki, asaan hazam khurak dein aur kharab/boodar chara hata dein.",
+      "Janwar ki jagah saaf aur sookhi rakhen taake keetanu na phailen; bimar ko alag rakhen.",
+      "Khoon aaye, janwar kamzor par jaye, aankhen dhans jayen ya 1–2 din mein behtari na ho to vet ko foran dikhayen."
+    ],
+    guidanceUr:"صاف پانی ہر وقت دیں، ہلکی خوراک دیں، جگہ صاف رکھیں۔ خون آئے یا کمزوری بڑھے تو ڈاکٹر کو دکھائیں۔"
+  },
+  {
+    id:"tickFever", en:"Tick Fever (blood parasites via ticks)", ur:"چچڑ بخار",
+    animals:["cow","buffalo","goat"], urgency:"medium",
+    urgencyText:"Medium-high — der se khoon ki kami ho sakti hai",
+    symptoms:{ticks:3, fever:3, bloodUrine:3, weakness:2, notEating:2, milkDrop:2, weightLoss:1},
+    guidance:[
+      "Jism par chichar (ticks) nazar aayen to vet se chichar-kush spray/dawaai ka sahi tareeqa poochhen — khud se tez chemical na lagayen.",
+      "Janwar ko saaf, sookhi jagah rakhen; jhaariyon aur ghaas wali jagah se kuch din door rakhen.",
+      "Khaana-paani aur aaram ka khayal rakhen; doodh aur kamzori roz note karen.",
+      "Peshab surkh ho, janwar bohat kamzor ho ya khana chor de to vet ko foran dikhayen — khoon ki jaanch ki zaroorat par sakti hai."
+    ],
+    guidanceUr:"چچڑ ختم کرنے کے لیے ڈاکٹر سے صحیح طریقہ پوچھیں۔ پیشاب سرخ ہو تو فوراً ڈاکٹر کو دکھائیں۔"
+  },
+  {
+    id:"ketosis", en:"Ketosis (energy deficiency after calving)", ur:"کیٹوسس / توانائی کی کمی",
+    animals:["cow","buffalo"], urgency:"medium",
+    urgencyText:"Medium — doodh dene wale janwar mein jald vet ka mashwara lein",
+    symptoms:{milkDrop:3, notEating:3, weightLoss:2, weakness:2, shivering:1},
+    guidance:[
+      "Yeh aksar bachcha dene ke kuch hafton baad zyada doodh dene wale janwar mein hoti hai — khurak mein tawanai (energy) kam par jati hai.",
+      "Achi quality ka chara aur munasib wanda/khurak dein; achanak khurak na badlen, aahista aahista behtar karen.",
+      "Saans ya doodh se meethi/acetone jaisi boo aaye to vet ko zaroor batayen.",
+      "Vet se khurak ka plan banwayen — sahi khurak hi is ka asal ilaaj aur bachao hai."
+    ],
+    guidanceUr:"بچہ دینے کے بعد دودھ والے جانور میں توانائی کی کمی ہو سکتی ہے۔ اچھی خوراک دیں اور ڈاکٹر سے خوراک کا منصوبہ بنوائیں۔"
+  },
+  {
+    id:"generalFever", en:"General Fever / Infection (unspecified)", ur:"عام بخار / انفیکشن",
+    animals:["cow","buffalo","goat"], urgency:"low",
+    urgencyText:"Watch closely — wajah wazeh na ho to vet ko dikhayen",
+    symptoms:{fever:3, notEating:2, shivering:2, weakness:1, milkDrop:1},
+    guidance:[
+      "Bukhar aksar kisi infection ki alamat hota hai — baqi alamaat (khaansi, dast, thaan, zakham) gaur se dekhen.",
+      "Saaf paani, saaya aur aaram dein; janwar ko alag rakh kar 12–24 ghante qareeb se dekhen.",
+      "Bukhar barhay, khana bilkul band ho jaye ya nayi alamat aaye to vet ko dikhayen.",
+      "Khud se bukhar ki dawaai ki miqdaar tay na karen — vet se poochh kar dein."
+    ],
+    guidanceUr:"بخار کسی انفیکشن کی علامت ہو سکتا ہے۔ پانی اور آرام دیں، حالت بگڑے تو ڈاکٹر کو دکھائیں۔"
+  }
+];
+
+var ANIMAL_NAMES = {cow:"Cow (گائے)", buffalo:"Buffalo (بھینس)", goat:"Goat (بکری)"};
+var selectedAnimal = "cow";
+
+/* ---------------- UI: symptoms ---------------- */
+var listEl = document.getElementById("symptomList");
+listEl.innerHTML = SYMPTOMS.map(function(s){
+  return '<label class="symptom" data-wrap="' + s.id + '">' +
+    '<input type="checkbox" value="' + s.id + '" class="symptom-check">' +
+    '<span><span class="en">' + s.en + '</span><br><span class="ur" lang="ur">' + s.ur + '</span></span></label>';
+}).join("");
+
+function selectedSymptoms(){
+  return Array.prototype.slice.call(document.querySelectorAll(".symptom-check:checked"))
+    .map(function(c){ return c.value; });
+}
+function refreshCount(){
+  var n = selectedSymptoms().length;
+  document.getElementById("symptomCount").innerHTML =
+    "<strong>" + n + "</strong> symptom" + (n===1?"":"s") + " selected — " + n + " alamaat chuni gayi hain";
+  document.querySelectorAll(".symptom-check").forEach(function(c){
+    c.closest(".symptom").classList.toggle("checked", c.checked);
+  });
+}
+listEl.addEventListener("change", refreshCount);
+refreshCount();
+
+/* ---------------- UI: animal ---------------- */
+document.getElementById("animals").addEventListener("click", function(ev){
+  var btn = ev.target.closest("[data-animal]");
+  if(!btn) return;
+  selectedAnimal = btn.getAttribute("data-animal");
+  document.querySelectorAll(".animal").forEach(function(b){
+    var on = b === btn;
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
+});
+
+/* ---------------- Scoring ---------------- */
+function scoreConditions(selected){
+  var sel = {};
+  selected.forEach(function(id){ sel[id] = true; });
+  return CONDITIONS
+    .filter(function(c){ return c.animals.indexOf(selectedAnimal) !== -1; })
+    .map(function(c){
+      var total = 0, matchedWeight = 0, matched = [], missingKey = [];
+      Object.keys(c.symptoms).forEach(function(id){
+        var w = c.symptoms[id]; total += w;
+        if(sel[id]){ matchedWeight += w; matched.push(id); }
+        else if(w >= 3){ missingKey.push(id); }
+      });
+      return {
+        condition: c,
+        score: total ? Math.round((matchedWeight / total) * 100) : 0,
+        matched: matched, missingKey: missingKey
+      };
+    })
+    .filter(function(r){ return r.matched.length >= 2 || r.score >= 40; })
+    .sort(function(a,b){ return b.score - a.score || b.matched.length - a.matched.length; })
+    .slice(0,4);
+}
+
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function symptomChip(id, missing){
+  var s = SYMPTOM_BY_ID[id];
+  return '<span class="chip' + (missing ? " missing" : "") + '">' +
+    (missing ? "○ " : "✓ ") + esc(s.en) + ' · <span lang="ur">' + esc(s.ur) + "</span></span>";
+}
+
+document.getElementById("analyzeBtn").addEventListener("click", function(){
+  var selected = selectedSymptoms();
+  var card = document.getElementById("resultCard");
+  var box = document.getElementById("results");
+  var emergency = document.getElementById("emergency");
+  card.style.display = "block";
+
+  /* Red-flag check independent of ranking */
+  var redFlags = [];
+  if(selected.indexOf("breathingTrouble") !== -1 && selected.indexOf("neckSwelling") !== -1)
+    redFlags.push("Saans ki takleef + galay ki soojan — gal ghotu (HS) jaisi jaan-lewa halat ho sakti hai.");
+  if(selected.indexOf("bloating") !== -1 && selected.indexOf("breathingTrouble") !== -1)
+    redFlags.push("Pet phoolna + saans ki takleef — shadeed aphara, saans ruk sakta hai.");
+  if(selected.indexOf("weakness") !== -1 && selected.indexOf("fever") !== -1 && selected.indexOf("notEating") !== -1)
+    redFlags.push("Bukhar + kamzori + khana band — halat bigar sakti hai, der na karen.");
+  if(redFlags.length){
+    emergency.innerHTML = "<strong>🚨 Emergency alamat:</strong> " + redFlags.map(esc).join(" ") +
+      "<br><strong>Foran veterinary doctor ko bulayen.</strong> " +
+      '<span class="urdu" lang="ur" style="display:block;color:#fff">فوراً ویٹرنری ڈاکٹر کو بلائیں۔</span>';
+    emergency.classList.add("show");
+  } else {
+    emergency.classList.remove("show"); emergency.innerHTML = "";
+  }
+
+  if(selected.length < 2){
+    document.getElementById("resultSub").textContent = "";
+    box.innerHTML = '<div class="empty">Kam az kam <strong>2 alamaat</strong> select karen taake rehnumai mil sakay.<br>' +
+      '<span class="urdu" lang="ur">کم از کم دو علامات منتخب کریں۔</span></div>';
+    card.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+
+  var results = scoreConditions(selected);
+  document.getElementById("resultSub").innerHTML =
+    esc(ANIMAL_NAMES[selectedAnimal]) + " · " + selected.length + " alamaat ki bunyaad par, sab se zyada milne wali bimariyan pehle. " +
+    "Score sirf alamaat ke milne ka andaza hai, pakki tashkhees nahi.";
+
+  if(!results.length){
+    box.innerHTML = '<div class="empty">In alamaat se koi wazeh bimari match nahi hui. ' +
+      'Janwar ko qareeb se dekhen, mazeed alamaat select karen — aur shak ho to vet ko dikhayen.<br>' +
+      '<span class="urdu" lang="ur">کوئی واضح بیماری نہیں ملی۔ شک ہو تو ڈاکٹر کو دکھائیں۔</span></div>';
+  } else {
+    box.innerHTML = results.map(function(r, idx){
+      var c = r.condition;
+      var badge = c.urgency === "high" ? '<span class="badge badge-high">🔴 Urgency: High</span>'
+                : c.urgency === "medium" ? '<span class="badge badge-medium">🟠 Urgency: Medium</span>'
+                : '<span class="badge badge-low">🟢 Urgency: Watch</span>';
+      return '<article class="result urgent-' + c.urgency + '">' +
+        '<div class="result-head"><div><h3>' + (idx+1) + ". " + esc(c.en) + '</h3>' +
+        '<div class="ur-name urdu" lang="ur" style="text-align:left">' + esc(c.ur) + '</div></div>' +
+        '<div class="score">' + r.score + '% match</div></div>' +
+        '<div class="bar"><span style="width:' + r.score + '%"></span></div>' +
+        badge + ' <span style="font-size:.88rem;color:var(--muted)">' + esc(c.urgencyText) + '</span>' +
+        '<div class="lbl">Milne wali alamaat / Matching symptoms</div>' +
+        '<div class="chips">' + r.matched.map(function(id){ return symptomChip(id,false); }).join("") + '</div>' +
+        (r.missingKey.length
+          ? '<div class="lbl">Is bimari ki aham alamaat jo aap ne select nahi keen / Key signs not selected</div>' +
+            '<div class="chips">' + r.missingKey.map(function(id){ return symptomChip(id,true); }).join("") + '</div>'
+          : "") +
+        '<div class="lbl">Pehli madad / First-aid guidance</div>' +
+        '<ul>' + c.guidance.map(function(g){ return "<li>" + esc(g) + "</li>"; }).join("") + '</ul>' +
+        '<p class="urdu" lang="ur" style="margin-top:8px">' + esc(c.guidanceUr) + '</p>' +
+        '</article>';
+    }).join("");
+  }
+  card.scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+document.getElementById("clearBtn").addEventListener("click", function(){
+  document.querySelectorAll(".symptom-check").forEach(function(c){ c.checked = false; });
+  refreshCount();
+  document.getElementById("resultCard").style.display = "none";
+  document.getElementById("emergency").classList.remove("show");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+</script>
+</body>
+</html>
